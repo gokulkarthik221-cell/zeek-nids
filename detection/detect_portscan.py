@@ -4,7 +4,7 @@ from collections import defaultdict
 
 # Log file can be given as argument, default = scan logs
 LOG_FILE = sys.argv[1] if len(sys.argv) > 1 else "/project/logs/scan/conn.log"
-ALERT_FILE = "/project/logs/alerts.json"
+ALERT_FILE = "/project/logs/alerts_portscan.json"
 
 THRESHOLD = 20  # distinct ports tried = scan
 FAILED_STATES = {"REJ", "S0", "RSTO", "RSTOS0", "RSTR"}
