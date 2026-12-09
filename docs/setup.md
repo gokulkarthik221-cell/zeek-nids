@@ -36,3 +36,18 @@ docker exec -it zeek-ubuntu bash
 cd /project/logs
 zeek -C -i eth0 LogAscii::use_json=T
 ~~~
+
+## 6. OT traffic analysis (Modbus, DNP3) using sample pcaps
+Sample pcaps from CISA ICSNPP project.
+~~~
+cd /tmp
+git clone --depth 1 https://github.com/cisagov/icsnpp-modbus.git
+git clone --depth 1 https://github.com/cisagov/icsnpp-dnp3.git
+cp /tmp/icsnpp-modbus/testing/traces/modbus_example.pcap /project/pcaps/
+cp /tmp/icsnpp-dnp3/testing/traces/dnp3_example.pcap /project/pcaps/
+
+mkdir -p /project/logs/modbus /project/logs/dnp3
+cd /project/logs/modbus && zeek -C -r /project/pcaps/modbus_example.pcap LogAscii::use_json=T
+cd /project/logs/dnp3 && zeek -C -r /project/pcaps/dnp3_example.pcap LogAscii::use_json=T
+~~~
+Output: modbus.log (port 502), dnp3.log (port 20000)
