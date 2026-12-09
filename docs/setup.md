@@ -51,3 +51,18 @@ cd /project/logs/modbus && zeek -C -r /project/pcaps/modbus_example.pcap LogAsci
 cd /project/logs/dnp3 && zeek -C -r /project/pcaps/dnp3_example.pcap LogAscii::use_json=T
 ~~~
 Output: modbus.log (port 502), dnp3.log (port 20000)
+
+## 7. Python venv + ChromaDB (inside container)
+~~~
+cd /project
+python3 -m venv venv
+source venv/bin/activate
+pip install -r requirements.txt
+~~~
+
+## 8. Parse Zeek logs and store in ChromaDB
+~~~
+python parser/zeek_parser.py     # conn.log -> logs/conn_parsed.json (ids, documents, metadatas)
+python parser/store_chroma.py    # store in ChromaDB + test search
+~~~
+Embedding model: all-MiniLM-L6-v2 (ChromaDB default)
