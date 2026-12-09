@@ -1,0 +1,23 @@
+[
+  {
+    "cve_id": "CVE-2021-44228",
+    "name": "Log4Shell - Apache Log4j JNDI Remote Code Execution",
+    "pattern": "\\$\\{jndi:",
+    "severity": "critical",
+    "cvss": 10.0,
+    "mitre": [
+      {"id": "T1190", "name": "Exploit Public-Facing Application", "tactic": "Initial Access"}
+    ]
+  },
+  {
+    "cve_id": "CVE-2014-6271",
+    "name": "Shellshock - Bash Remote Code Execution",
+    "pattern": "\\(\\)\\s*\\{\\s*:\\s*;\\s*\\}",
+    "severity": "critical",
+    "cvss": 9.8,
+    "mitre": [
+      {"id": "T1190", "name": "Exploit Public-Facing Application", "tactic": "Initial Access"},
+      {"id": "T1059.004", "name": "Command and Scripting Interpreter: Unix Shell", "tactic": "Execution"}
+    ]
+  }
+]
