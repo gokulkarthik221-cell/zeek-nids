@@ -66,3 +66,15 @@ python parser/zeek_parser.py     # conn.log -> logs/conn_parsed.json (ids, docum
 python parser/store_chroma.py    # store in ChromaDB + test search
 ~~~
 Embedding model: all-MiniLM-L6-v2 (ChromaDB default)
+
+## 9. Run full pipeline (inside container, venv active)
+~~~
+cd /project
+python run_pipeline.py
+~~~
+Pipeline order:
+1. Parse conn.log -> ChromaDB `zeek_logs`
+2. Port scan detection (T1046) on every conn.log -> ChromaDB `alerts`
+3. CVE detection (Log4Shell, Shellshock) on every http.log -> ChromaDB `alerts`
+
+Alerts are stored after every detection run, so ChromaDB keeps full alert history (no duplicates via upsert).
