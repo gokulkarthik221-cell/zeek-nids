@@ -1,0 +1,78 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Analyse a PCAP - Zeek NIDS</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@500;600;700&family=Barlow:wght@400;500;600&family=IBM+Plex+Mono:wght@400;500&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
+</head>
+<body>
+<div class="wrap">
+
+  <header>
+    <div>
+      <h1>Analyse a PCAP file</h1>
+      <p class="tagline">Run a saved capture through Zeek and the same detections as live traffic</p>
+    </div>
+    <a class="btn" href="{{ url_for('index') }}">Back to live dashboard</a>
+  </header>
+
+  {% if error %}<div class="error" role="alert">{{ error }}</div>{% endif %}
+
+  <section aria-labelledby="up">
+    <h2 id="up">Upload</h2>
+    <p class="hint">PCAP or PCAPNG, up to 50 MB. Large files can take a minute.</p>
+    <form class="upload" method="post" enctype="multipart/form-data"
+          onsubmit="var b=this.querySelector('button'); b.disabled=true; b.textContent='Analysing…';">
+      <input type="file" name="pcap" accept=".pcap,.pcapng" required aria-label="PCAP file">
+      <button class="btn" type="submit">Analyse file</button>
+    </form>
+  </section>
+
+  {% if result %}
+  <section aria-labelledby="res">
+    <h2 id="res">Result</h2>
+    <div class="verdict{{ ' verdict--abnormal' if result.verdict == 'ABNORMAL' }}" role="status">
+      {% if result.verdict == 'ABNORMAL' %}Abnormal traffic found{% else %}Normal traffic{% endif %}
+      <small>{{ result.display_name }}: {{ result.connections }} connections, {{ result.alerts|length }} alarm{{ 's' if result.alerts|length != 1 }}</small>
+    </div>
+
+    <div class="grid">
+      <div>
+        <div class="table-wrap">
+          <table>
+            <thead><tr><th>Priority</th><th>Alarm</th><th>Source</th><th>Target</th><th>MITRE ATT&amp;CK</th></tr></thead>
+            <tbody>
+            {% for a in result.alerts %}
+              <tr>
+                <td class="prio {{ a.severity }}">{{ a.severity|capitalize }}</td>
+                <td>{{ a.name }}<div class="detail">{{ a.type }}</div></td>
+                <td class="mono">{{ a.src_ip }}</td>
+                <td class="mono">{{ a.dst_ip }}</td>
+                <td class="mono">{{ a.mitre }}</td>
+              </tr>
+            {% else %}
+              <tr><td colspan="5">No detection fired on this capture.</td></tr>
+            {% endfor %}
+            </tbody>
+          </table>
+        </div>
+      </div>
+      <aside>
+        <dl>
+          <div><dt>Protocols seen</dt><dd>{{ result.protocols|join(', ') }}</dd></div>
+          <div><dt>Connections</dt><dd>{{ result.connections }}</dd></div>
+          <div><dt>Run ID</dt><dd>{{ result.run_id }}</dd></div>
+        </dl>
+        <p class="note">Alarms from this file are also saved to the live dashboard.</p>
+      </aside>
+    </div>
+  </section>
+  {% endif %}
+
+</div>
+</body>
+</html>
