@@ -1,0 +1,204 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta http-equiv="refresh" content="10">
+<title>Zeek NIDS</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@500;600;700&family=Barlow:wght@400;500;600&family=IBM+Plex+Mono:wght@400;500&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --bg: #262a2e; --panel: #2f3439; --raised: #384047; --rule: #4a535b;
+    --text: #dde1e4; --muted: #98a2ab; --dim: #6c757d;
+    --alarm: #e5383b; --alarm-ink: #1c0607;
+    --warn: #f2a900; --warn-ink: #1f1500;
+    --focus: #7cc4ff;
+  }
+  * { box-sizing: border-box; }
+  body { margin: 0; background: var(--bg); color: var(--text); font: 15px/1.5 "Barlow", system-ui, sans-serif; }
+  .wrap { max-width: 1280px; margin: 0 auto; padding: 24px 16px 48px; }
+
+  header { display: flex; justify-content: space-between; align-items: flex-end; gap: 16px; flex-wrap: wrap;
+           margin-bottom: 24px; padding-bottom: 16px; border-bottom: 1px solid var(--rule); }
+  h1 { font: 700 42px/1 "Barlow Condensed", sans-serif; margin: 0; }
+  .tagline { color: var(--muted); margin: 6px 0 0; }
+  .status { display: flex; align-items: center; gap: 10px; font: 600 20px "Barlow Condensed", sans-serif; }
+  .lamp { width: 14px; height: 14px; border-radius: 50%; background: var(--dim); }
+  .lamp.critical { background: var(--alarm); box-shadow: 0 0 14px var(--alarm); }
+  .lamp.high { background: var(--warn); box-shadow: 0 0 14px var(--warn); }
+
+  h2 { font: 600 24px "Barlow Condensed", sans-serif; margin: 0 0 6px; }
+  .hint { color: var(--muted); font-size: 14px; margin: 0 0 12px; }
+  section, aside { margin-bottom: 36px; }
+
+  /* Annunciator panel */
+  .panel { display: grid; grid-template-columns: repeat(auto-fill, minmax(175px, 1fr)); gap: 6px;
+           padding: 6px; background: #1f2327; border: 1px solid var(--rule); }
+  .tile { display: flex; flex-direction: column; justify-content: space-between; min-height: 122px;
+          padding: 12px 14px; background: var(--panel); border: 1px solid var(--raised);
+          color: var(--muted); text-align: left; font: inherit; }
+  .tile .name { font: 600 24px/1.05 "Barlow Condensed", sans-serif; color: var(--text); }
+  .tile .tech { font: 500 12px "IBM Plex Mono", monospace; margin-top: 4px; }
+  .tile .foot { display: flex; justify-content: space-between; align-items: baseline; gap: 8px;
+                font-size: 13px; margin-top: 14px; }
+  .tile .zone { font: 500 11px "IBM Plex Mono", monospace; color: var(--dim); }
+  .tile--off { background: transparent; border: 1px dashed var(--rule); }
+  .tile--off .name { color: var(--dim); }
+  .tile--critical { background: var(--alarm); border-color: var(--alarm); }
+  .tile--high { background: var(--warn); border-color: var(--warn); }
+  .tile--critical, .tile--critical .name, .tile--critical .zone { color: var(--alarm-ink); }
+  .tile--high, .tile--high .name, .tile--high .zone { color: var(--warn-ink); }
+  .tile--critical .foot, .tile--high .foot { font-weight: 600; }
+  button.tile { cursor: pointer; }
+  button.tile:focus-visible { outline: 3px solid var(--focus); outline-offset: 2px; }
+  .lit:not(.acked) { animation: flash 1s steps(2, jump-none) infinite; }
+  @keyframes flash { 50% { filter: brightness(0.5); } }
+  @media (prefers-reduced-motion: reduce) {
+    .lit:not(.acked) { animation: none; outline: 3px solid var(--text); outline-offset: -3px; }
+  }
+
+  /* Lower area */
+  .grid { display: grid; grid-template-columns: minmax(0, 2fr) minmax(0, 1fr); gap: 32px; }
+  @media (max-width: 900px) { .grid { grid-template-columns: 1fr; } }
+  .table-wrap { overflow-x: auto; border: 1px solid var(--rule); }
+  table { width: 100%; border-collapse: collapse; min-width: 640px; }
+  th, td { padding: 10px 12px; text-align: left; border-bottom: 1px solid var(--raised); vertical-align: top; }
+  th { font: 600 16px "Barlow Condensed", sans-serif; color: var(--muted); background: var(--panel); }
+  tbody tr:last-child td { border-bottom: 0; }
+  .mono { font: 13px "IBM Plex Mono", monospace; }
+  .prio { border-left: 4px solid var(--dim); font-weight: 600; white-space: nowrap; }
+  .prio.critical { border-left-color: var(--alarm); color: #ff8a8c; }
+  .prio.high { border-left-color: var(--warn); color: var(--warn); }
+  .detail { color: var(--muted); font-size: 13px; margin-top: 2px; }
+  .abnormal { color: var(--warn); font-weight: 600; }
+
+  dl { margin: 0; border: 1px solid var(--rule); background: var(--panel); }
+  dl div { display: flex; justify-content: space-between; gap: 12px; padding: 10px 14px;
+           border-bottom: 1px solid var(--raised); }
+  dl div:last-child { border-bottom: 0; }
+  dt { color: var(--muted); }
+  dd { margin: 0; font: 500 14px "IBM Plex Mono", monospace; }
+  .note { color: var(--muted); font-size: 14px; margin-top: 12px; }
+  td.mono { white-space: nowrap; }
+</style>
+</head>
+<body>
+<div class="wrap">
+
+  <header>
+    <div>
+      <h1>Zeek NIDS</h1>
+      <p class="tagline">Watching IT and OT traffic on the lab network</p>
+    </div>
+    <div class="status" role="status">
+      <span class="lamp {{ status.level }}"></span>
+      {% if status.alarms %}{{ status.alarms }} active alarm{{ 's' if status.alarms != 1 }}{% else %}No active alarms{% endif %}
+    </div>
+  </header>
+
+  <section aria-labelledby="ann">
+    <h2 id="ann">Annunciator</h2>
+    <p class="hint">A lit window means that detection has fired. Select a flashing window to acknowledge it.</p>
+    <div class="panel">
+      {% for t in tiles %}
+        {% if t.state in ['critical', 'high'] %}
+        <button class="tile tile--{{ t.state }} lit" data-ack="{{ t.id }}:{{ t.count }}" aria-pressed="false">
+        {% else %}
+        <div class="tile tile--{{ t.state }}">
+        {% endif %}
+          <div>
+            <div class="name">{{ t.name }}</div>
+            <div class="tech">{{ t.tech }}</div>
+          </div>
+          <div class="foot">
+            <span class="state">{% if t.state == 'off' %}Not armed{% elif t.state == 'normal' %}Normal{% else %}{{ t.count }} alarm{{ 's' if t.count != 1 }}{% endif %}</span>
+            <span class="zone">{{ t.zone }}</span>
+          </div>
+        {% if t.state in ['critical', 'high'] %}</button>{% else %}</div>{% endif %}
+      {% endfor %}
+    </div>
+  </section>
+
+  <div class="grid">
+    <div>
+      <section aria-labelledby="alarms">
+        <h2 id="alarms">Alarm summary</h2>
+        <div class="table-wrap">
+          <table>
+            <thead><tr><th>Priority</th><th>Alarm</th><th>Source</th><th>Target</th><th>CVE</th><th>MITRE ATT&amp;CK</th></tr></thead>
+            <tbody>
+            {% for a in alerts %}
+              <tr>
+                <td class="prio {{ a.severity }}">{{ a.severity|capitalize }}</td>
+                <td>{{ a.alert_type }}<div class="detail">{{ a.doc }}</div></td>
+                <td class="mono">{{ a.src_ip }}</td>
+                <td class="mono">{{ a.dst_ip }}</td>
+                <td class="mono">{% if a.cve_id %}{{ a.cve_id }}<div class="detail">CVSS {{ a.cvss }}</div>{% else %}–{% endif %}</td>
+                <td><span class="mono">{{ a.mitre_ids }}</span><div class="detail">{{ a.mitre_names }}</div></td>
+              </tr>
+            {% else %}
+              <tr><td colspan="6">No alarms. Run the pipeline after a capture to check new traffic.</td></tr>
+            {% endfor %}
+            </tbody>
+          </table>
+        </div>
+      </section>
+
+      <section aria-labelledby="journal">
+        <h2 id="journal">Traffic journal</h2>
+        <div class="table-wrap">
+          <table>
+            <thead><tr><th>Time (IST)</th><th>Source</th><th>Destination</th><th>Protocol</th><th>Connection state</th></tr></thead>
+            <tbody>
+            {% for l in logs %}
+              <tr>
+                <td class="mono">{{ l.time }}</td>
+                <td class="mono">{{ l.src_ip }}:{{ l.src_port }}</td>
+                <td class="mono">{{ l.dst_ip }}:{{ l.dst_port }}</td>
+                <td>{{ l.proto|upper }}{% if l.service != 'unknown' %} / {{ l.service|upper }}{% endif %}</td>
+                <td class="mono{{ ' abnormal' if l.abnormal }}">{{ l.conn_state }}</td>
+              </tr>
+            {% endfor %}
+            </tbody>
+          </table>
+        </div>
+      </section>
+    </div>
+
+    <aside aria-labelledby="sensor">
+      <h2 id="sensor">Sensor</h2>
+      <dl>
+        <div><dt>Detections armed</dt><dd>{{ status.armed }} of {{ status.tiles }}</dd></div>
+        <div><dt>Alarms stored</dt><dd>{{ status.alarms }}</dd></div>
+        <div><dt>Connections indexed</dt><dd>{{ status.connections }}</dd></div>
+        <div><dt>Engine</dt><dd>Zeek 9.0.2</dd></div>
+        <div><dt>Store</dt><dd>ChromaDB</dd></div>
+        <div><dt>Refreshed</dt><dd>{{ status.refreshed }} IST</dd></div>
+      </dl>
+      <p class="note">Grey means normal. Colour appears only when something needs attention.</p>
+    </aside>
+  </div>
+
+</div>
+<script>
+  (function () {
+    function read(k) { try { return localStorage.getItem(k); } catch (e) { return null; } }
+    function write(k) { try { localStorage.setItem(k, "1"); } catch (e) {} }
+    document.querySelectorAll("button.lit").forEach(function (btn) {
+      var key = "ack:" + btn.dataset.ack;
+      var label = btn.querySelector(".state");
+      function setAcked() {
+        if (btn.classList.contains("acked")) return;
+        btn.classList.add("acked");
+        btn.setAttribute("aria-pressed", "true");
+        label.textContent = label.textContent.trim() + ", acknowledged";
+      }
+      if (read(key)) setAcked();
+      btn.addEventListener("click", function () { write(key); setAcked(); });
+    });
+  })();
+</script>
+</body>
+</html>
