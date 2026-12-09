@@ -5,12 +5,34 @@
 - Container: ubuntu:26.04 | Zeek 9.0.2 | Python 3.14.4
 
 ## 1. Create container (from WSL)
+~~~
+docker run -it --name zeek-ubuntu -v ~/zeek-nids:/project ubuntu:26.04 bash
+~~~
 
 ## 2. Install tools (inside container)
+~~~
+apt update
+DEBIAN_FRONTEND=noninteractive apt install -y python3 python3-venv python3-pip iputils-ping curl gnupg
+~~~
 
 ## 3. Install Zeek from official OBS repo (inside container)
 Zeek is not in Ubuntu 26.04 default repos.
+~~~
+echo 'deb https://download.opensuse.org/repositories/security:/zeek/xUbuntu_26.04/ /' > /etc/apt/sources.list.d/security_zeek.list
+curl -fsSL https://download.opensuse.org/repositories/security:/zeek/xUbuntu_26.04/Release.key | gpg --dearmor > /etc/apt/trusted.gpg.d/security_zeek.gpg
+apt update
+DEBIAN_FRONTEND=noninteractive apt install -y zeek
+echo 'export PATH=/opt/zeek/bin:$PATH' >> ~/.bashrc
+~~~
 
 ## 4. Start / enter container later
+~~~
+docker start zeek-ubuntu
+docker exec -it zeek-ubuntu bash
+~~~
 
 ## 5. Live capture
+~~~
+cd /project/logs
+zeek -C -i eth0 LogAscii::use_json=T
+~~~
