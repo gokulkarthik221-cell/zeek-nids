@@ -1,0 +1,17 @@
+# Zeek logs (large files + real traffic data)
+logs/*
+!logs/.gitkeep
+
+# Packet captures
+pcaps/*
+!pcaps/.gitkeep
+
+# Python
+venv/
+__pycache__/
+
+# ChromaDB data
+chroma_data/
+
+# Secrets (passwords, Cloudflare keys)
+.env
